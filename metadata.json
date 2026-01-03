@@ -1,0 +1,8 @@
+{
+  "name": "counter",
+  "description": "Count key press",
+  "uuid": "ankitkhushwaha@gmail.com",
+  "shell-version": [
+    "49"
+  ]
+}
