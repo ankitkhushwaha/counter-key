@@ -6,15 +6,17 @@
 #include <linux/types.h>
 #include <linux/platform_device.h>
 #include <linux/input.h>
+#include <linux/string.h>
+#include <linux/uaccess.h>
 
 MODULE_AUTHOR("Ankit");
-MODULE_DESCRIPTION("Count-with-key");
+MODULE_DESCRIPTION("count_val-with-key");
 MODULE_LICENSE("GPL");
 MODULE_VERSION("0.1");
 
 #define SYSFS_FILE counter
 
-static atomic_t count = ATOMIC_INIT(0);
+static atomic_t count_val = ATOMIC_INIT(0);
 
 static int initial_count = 0;
 module_param(initial_count, int, 0644);
@@ -24,11 +26,31 @@ static ssize_t counter_show(struct device *dev, struct device_attribute *attr,
                             char *buf)
 {
     int ret;
-    ret = snprintf(buf, sizeof(atomic_t), "%d", atomic_read(&count));
+    ret = snprintf(buf, sizeof(atomic_t), "%d", atomic_read(&count_val));
     return ret;
 }
 
-DEVICE_ATTR_RO(SYSFS_FILE);
+static ssize_t counter_store(struct device *dev, struct device_attribute *attr,
+			   const char *buf, size_t count)
+{
+    int ret, val;
+
+    pr_info("buf: %s, count : %d\n", buf, (int)count);
+
+    ret = kstrtoint(buf, 0, &val);
+    if (ret) {
+        pr_err("kstrtoint failed: %d\n", ret);
+        return ret;
+    }
+    if (val < 0) {
+        pr_info("-ve value not allowed: val: %d\n", val);
+        return -EINVAL;
+    }
+    atomic_set((atomic_t *)&count_val, val);
+    return count;
+}
+
+DEVICE_ATTR_RW(SYSFS_FILE);
 
 static struct platform_device *counter_platform;
 
@@ -39,7 +61,7 @@ static void counter_event(struct input_handle *handle,
         return;
     if (type == EV_KEY && code == KEY_RIGHTALT)
     {
-        atomic_add(1, (atomic_t *)&count);
+        atomic_add(1, (atomic_t *)&count_val);
     }
 }
 
@@ -134,7 +156,7 @@ static int __init sysfs_simple_intf_init(void)
         pr_err("input_register_handler failed");
         goto out2;
     }
-    atomic_set(&count, initial_count);
+    atomic_set(&count_val, initial_count);
 
     pr_info("initialized\n");
     return 0;
