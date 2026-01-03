@@ -31,7 +31,76 @@ static ssize_t counter_show(struct device *dev, struct device_attribute *attr,
 DEVICE_ATTR_RO(SYSFS_FILE);
 
 static struct platform_device *counter_platform;
-static struct input_dev *input_dev;
+
+static void counter_event(struct input_handle *handle,
+                          unsigned int type, unsigned int code, int value)
+{
+    if (value != 1)
+        return;
+    if (type == EV_KEY && code == KEY_RIGHTALT)
+    {
+        atomic_add(1, (atomic_t *)&count);
+    }
+}
+
+static int counter_connect(struct input_handler *handler,
+                           struct input_dev *dev,
+                           const struct input_device_id *id)
+{
+    struct input_handle *handle;
+    int ret;
+
+    handle = kzalloc(sizeof(struct input_handle), GFP_KERNEL);
+    if (!handle)
+        return -ENOMEM;
+
+    handle->dev = dev;
+    handle->handler = handler;
+    handle->name = "counter";
+
+    ret = input_register_handle(handle);
+    if (ret)
+    {
+        pr_err("Failed to register input power handler, error %d\n",
+               ret);
+        kfree(handle);
+        return ret;
+    }
+
+    ret = input_open_device(handle);
+    if (ret)
+    {
+        pr_err("Failed to open input power device, error %d\n", ret);
+        input_unregister_handle(handle);
+        kfree(handle);
+        return ret;
+    }
+    pr_debug("connected\n");
+    return 0;
+}
+
+static void counter_disconnect(struct input_handle *handle)
+{
+    input_close_device(handle);
+    input_unregister_handle(handle);
+    kfree(handle);
+}
+
+static const struct input_device_id counter_ids[] = {
+    {
+        .flags = INPUT_DEVICE_ID_MATCH_KEYBIT,
+        .keybit = {[BIT_WORD(KEY_RIGHTALT)] = BIT_MASK(KEY_RIGHTALT)},
+    },
+    {},
+};
+
+static struct input_handler counter_handler = {
+    .event = counter_event,
+    .connect = counter_connect,
+    .disconnect = counter_disconnect,
+    .name = "counter",
+    .id_table = counter_ids,
+};
 
 static int __init sysfs_simple_intf_init(void)
 {
@@ -52,39 +121,26 @@ static int __init sysfs_simple_intf_init(void)
         goto out;
     }
 
-    input_dev = devm_input_allocate_device(&counter_platform->dev);
-    if (!input_dev)
-    {
-        ret = -ENOMEM;
-        pr_err("devm_input_allocate_device failed: %d", ret);
-        goto out1;
-    }
-    
-    set_bit(EV_KEY, input_dev->evbit);
-    set_bit(KEY_RIGHTALT, input_dev->keybit);
-    
-    ret = input_register_device(input_dev);
-    if (ret)
-    {
-        pr_err("input_register_device failed: %d", ret);
-        goto out1;
-    }
     ret = device_create_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
     if (ret)
     {
         pr_info("device_create_file [1] failed (%d), aborting now\n", ret);
-        goto out2;
+        goto out1;
     }
 
+    ret = input_register_handler(&counter_handler);
+    if (ret)
+    {
+        pr_err("input_register_handler failed");
+        goto out2;
+    }
     atomic_set(&count, initial_count);
 
     pr_info("initialized\n");
     return 0;
 
-// out3:
-//     device_remove_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
 out2:
-    input_unregister_device(input_dev);
+    device_remove_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
 out1:
     platform_device_unregister(counter_platform);
 out:
@@ -94,7 +150,7 @@ out:
 static void __exit sysfs_simple_intf_cleanup(void)
 {
     device_remove_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
-    input_unregister_device(input_dev);
+    input_unregister_handler(&counter_handler);
     platform_device_unregister(counter_platform);
     pr_info("removed\n");
 }
