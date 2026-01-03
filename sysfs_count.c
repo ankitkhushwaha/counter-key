@@ -45,6 +45,7 @@ static irqreturn_t counter_key(int irq, void *data)
 }
 
 static struct platform_device *counter_platform;
+static struct input_dev *input_dev;
 
 static int __init sysfs_simple_intf_init(void)
 {
@@ -65,18 +66,25 @@ static int __init sysfs_simple_intf_init(void)
         goto out;
     }
 
+    input_dev = devm_input_allocate_device(&counter_platform->dev);
+    if (!input_dev)
+    {
+        ret = -ENOMEM;
+        pr_err("devm_input_allocate_device failed: %d", ret);
+        goto out1;
+    }
+
+    ret = input_register_device(input_dev);
+    if (ret)
+    {
+        pr_err("input_register_device failed: %d", ret);
+        goto out1;
+    }
+
     ret = device_create_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
     if (ret)
     {
         pr_info("device_create_file [1] failed (%d), aborting now\n", ret);
-        goto out1;
-    }
-
-    ret = devm_request_irq(&counter_platform->dev, 1,
-                           counter_key, IRQF_SHARED, "counter", (void *)&count);
-    if (ret)
-    {
-        pr_info("devm_request_irq [1] failed (%d), aborting now\n", ret);
         goto out2;
     }
 
@@ -85,8 +93,10 @@ static int __init sysfs_simple_intf_init(void)
     pr_info("initialized\n");
     return 0;
 
+// out3:
+//     device_remove_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
 out2:
-    device_remove_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
+    input_unregister_device(input_dev);
 out1:
     platform_device_unregister(counter_platform);
 out:
@@ -96,6 +106,7 @@ out:
 static void __exit sysfs_simple_intf_cleanup(void)
 {
     device_remove_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
+    input_unregister_device(input_dev);
     platform_device_unregister(counter_platform);
     pr_info("removed\n");
 }
