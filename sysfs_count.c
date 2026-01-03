@@ -6,7 +6,7 @@
 #include <linux/types.h>
 #include <linux/platform_device.h>
 #include <linux/interrupt.h>
-#include <asm/io.h>
+#include <linux/input.h>
 
 MODULE_AUTHOR("Ankit");
 MODULE_DESCRIPTION("Count-with-key");
@@ -80,6 +80,7 @@ static int __init sysfs_simple_intf_init(void)
         pr_err("input_register_device failed: %d", ret);
         goto out1;
     }
+    set_bit(EV_KEY, input_dev->evbit);
 
     ret = device_create_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
     if (ret)
