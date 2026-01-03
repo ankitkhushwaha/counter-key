@@ -59,15 +59,16 @@ static int __init sysfs_simple_intf_init(void)
         pr_err("devm_input_allocate_device failed: %d", ret);
         goto out1;
     }
-
+    
+    set_bit(EV_KEY, input_dev->evbit);
+    set_bit(KEY_RIGHTALT, input_dev->keybit);
+    
     ret = input_register_device(input_dev);
     if (ret)
     {
         pr_err("input_register_device failed: %d", ret);
         goto out1;
     }
-    set_bit(EV_KEY, input_dev->evbit);
-
     ret = device_create_file(&counter_platform->dev, &dev_attr_SYSFS_FILE);
     if (ret)
     {
