@@ -5,7 +5,6 @@
 #include <asm/atomic.h>
 #include <linux/types.h>
 #include <linux/platform_device.h>
-#include <linux/interrupt.h>
 #include <linux/input.h>
 
 MODULE_AUTHOR("Ankit");
@@ -14,8 +13,6 @@ MODULE_LICENSE("GPL");
 MODULE_VERSION("0.1");
 
 #define SYSFS_FILE counter
-#define IRQ_LINE 1
-#define DATA_REG 0x60
 
 static atomic_t count = ATOMIC_INIT(0);
 
@@ -32,17 +29,6 @@ static ssize_t counter_show(struct device *dev, struct device_attribute *attr,
 }
 
 DEVICE_ATTR_RO(SYSFS_FILE);
-
-static irqreturn_t counter_key(int irq, void *data)
-{
-    unsigned char scancode = inb(DATA_REG);
-    if (scancode == 0xe0)
-    {
-        atomic_add(1, (atomic_t *)&count);
-        return IRQ_HANDLED;
-    }
-    return IRQ_NONE;
-}
 
 static struct platform_device *counter_platform;
 static struct input_dev *input_dev;
