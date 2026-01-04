@@ -34,7 +34,7 @@ unload:
 
 install: all
 	sudo mkdir -p $(EXTENSION_DIR)
-	cp -n extension.js metadata.json stylesheet.css $(EXTENSION_DIR) 2>/dev/null || true
+	cp -n ./gnome-extension/{extension.js,metadata.json,stylesheet.css} $(EXTENSION_DIR) 2>/dev/null || true
 	gnome-extensions reset $(UUID)
 	echo "Extension installed at $(EXTENSION_DIR)"
 	sudo mkdir -p $(MODULE_DIR)
