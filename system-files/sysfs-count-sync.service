@@ -1,3 +1,5 @@
+#folder-path=/etc/systemd/system/sysfs-count-sync.service
+
 [Unit]
 Description=Service that runs before shutdown or reboot
 DefaultDependencies=no
