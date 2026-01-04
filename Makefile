@@ -6,7 +6,7 @@ USR_LINUX_DIR = /lib/modules/$(shell uname -r)
 
 # ccflags-y += -DDEBUG
 
-UUID = $(shell jq -r '.uuid' metadata.json)
+UUID = $(shell jq -r '.uuid' gnome-extension/metadata.json)
 EXTENSION_DIR = /home/ankit/.local/share/gnome-shell/extensions/$(UUID)
 MODULE_DIR = /var/local/sysfs_count
 COUNT_FILE = $(MODULE_DIR)/counter.txt
@@ -44,6 +44,7 @@ install: all
 	sudo cp -n $(MODULE_NAME) $(USR_LINUX_DIR)/extra
 	sudo touch $(COUNT_FILE)
 	# $(MAKE) clean
+
 
 uninstall:
 	gnome-extensions disable $(UUID)
