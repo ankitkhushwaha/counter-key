@@ -1,33 +1,55 @@
-TARGET_MODULE:=sysfs_count
-ccflags-y += -DDEBUG
+TARGET_MODULE := sysfs_count
+MODULE_NAME = $(TARGET_MODULE).ko
+SYNC_FILE = sync_count.sh
+
+USR_LINUX_DIR = /lib/modules/$(shell uname -r)
+
+# ccflags-y += -DDEBUG
 
 UUID = $(shell jq -r '.uuid' metadata.json)
-EXTENSION_DIR = $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
+EXTENSION_DIR = /home/ankit/.local/share/gnome-shell/extensions/$(UUID)
+MODULE_DIR = /var/local/sysfs_count
+COUNT_FILE = $(MODULE_DIR)/counter.txt
+COUNTER_VALUE = $(shell grep -o '^[0-9]\+' $(COUNT_FILE) 2>/dev/null || echo 0)
 
 ifneq ($(KERNELRELEASE),)
-	$(TARKET_MODULE)-objs := char-device.o
-	obj-m := $(TARGET_MODULE).o
+    obj-m := $(TARGET_MODULE).o
 else
-	BUILDSYSTEM_DIR:=/lib/modules/$(shell uname -r)/build
-	PWD	:= $(shell pwd)
+    BUILDSYSTEM_DIR := /lib/modules/$(shell uname -r)/build
+    PWD := $(shell pwd)
+endif
 
 all:
 	$(MAKE) -C $(BUILDSYSTEM_DIR) M=$(PWD) modules
 
 clean:
 	$(MAKE) -C $(BUILDSYSTEM_DIR) M=$(PWD) clean
+	-rm -f *.o *.ko *.mod.c *.symvers *.order .*.cmd .tmp_versions
 
 load:
-	insmod ./$(TARGET_MODULE).ko
+	sudo insmod ./$(MODULE_NAME)
 
 unload:
-	rmmod ./$(TARGET_MODULE).ko
+	sudo rmmod $(TARGET_MODULE)
 
-install:
-	@mkdir -p $(EXTENSION_DIR)
-	@cp extension.js metadata.json stylesheet.css $(EXTENSION_DIR)
-	@gnome-extensions reset UUID
-	@echo 'extension installed at $(EXTENSION_DIR)' 
+install: all
+	sudo mkdir -p $(EXTENSION_DIR)
+	cp -n extension.js metadata.json stylesheet.css $(EXTENSION_DIR) 2>/dev/null || true
+	gnome-extensions reset $(UUID)
+	echo "Extension installed at $(EXTENSION_DIR)"
+	sudo mkdir -p $(MODULE_DIR)
+	sudo cp -n $(SYNC_FILE) $(MODULE_DIR)
 
+	sudo mkdir -p $(USR_LINUX_DIR)/extra
+	sudo cp -n $(MODULE_NAME) $(USR_LINUX_DIR)/extra
+	sudo touch $(COUNT_FILE)
+	# $(MAKE) clean
 
-endif
+uninstall:
+	gnome-extensions disable $(UUID)
+	rm -rf $(EXTENSION_DIR)
+	sudo bash sync_count.sh save
+	sudo rmmod $(TARGET_MODULE) 2>/dev/null || true
+	sudo rm -rf $(MODULE_DIR)/
+
+.PHONY: all clean load unload install uninstall
