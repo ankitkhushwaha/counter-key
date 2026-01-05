@@ -4,7 +4,7 @@ Simple Linux kernel module that utilizes input subsystem to count particular key
 
 [see demo]()
 
-## Installtion
+## Installtion [WIP]
 
 it is little bit complicated. for this you need to i will explain
 ruffly about is, as the step may differ on differnet machine.
@@ -20,4 +20,3 @@ ruffly about is, as the step may differ on differnet machine.
 - `mkdir $HOME/.local/share/gnome-shell/extensions/sync-counter@ankitkhushwaha@github.com`
 - `cp -n ./gnome-extension/{extension.js,metadata.json,stylesheet.css} $HOME/.local/share/gnome-shell/extensions/sync-counter@ankitkhushwaha@github.com` 
 
-- ``
