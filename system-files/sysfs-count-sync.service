@@ -1,22 +1,12 @@
-#folder-path=/etc/systemd/system/sysfs-count-sync.service
-
 [Unit]
-Description=Service that runs before shutdown or reboot
-DefaultDependencies=no
-# This ensures the service runs before the final shutdown/reboot targets
+Description=Install the sync module with counter
+DefaultDependencies=false
 After=systemd-modules-load.service
-Before=shutdown.target reboot.target halt.target
-# Add other 'After' dependencies here if your script needs specific services (e.g., After=network-online.target)
 
 [Service]
 Type=oneshot
-# Specify the path to your script
 ExecStart=/bin/bash /var/local/sysfs_count/sync_count.sh load
-ExecStop=/bin/bash /var/local/sysfs_count/sync_count.sh save
-# Use RemainAfterExit=yes if you need systemd to consider the service "active" until shutdown is complete
 RemainAfterExit=yes
-# Add TimeoutStopSec=infinity if the script might take a long time to complete
 
 [Install]
-# This ensures the service is part of the normal multi-user system lifecycle
 WantedBy=multi-user.target
