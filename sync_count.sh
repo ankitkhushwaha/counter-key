@@ -14,7 +14,7 @@ case "$1" in
   save)
     val=$(sudo cat "$COUNT_SYSFILE")
     sudo mkdir -p "$(dirname "$COUNTER_FILE")"
-    sudo echo "$val" > "$COUNTER_FILE"
+    echo "$val" | sudo tee "$COUNTER_FILE"
     echo "Saved counter: $val"
     ;;
 esac
