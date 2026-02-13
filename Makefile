@@ -42,6 +42,7 @@ install: all
 
 	sudo mkdir -p $(USR_LINUX_DIR)/extra
 	sudo cp -n $(MODULE_NAME) $(USR_LINUX_DIR)/extra
+	sudo depmod -a
 	sudo touch $(COUNT_FILE)
 	# $(MAKE) clean
 
